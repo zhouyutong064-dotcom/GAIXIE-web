@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>文案改写工具 · 本地版</title>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
 <style>
 :root{
   --bg:#f7f7f5; --surface:#ffffff; --border:#e5e5e0; --text:#1a1a1a;
@@ -134,6 +135,7 @@ button.ghost{border:none;background:none;color:var(--muted);padding:4px 8px;font
       <div class="bar">
         <label class="chk"><input type="checkbox" id="interleaveImg" checked> 图文穿插（按段落均匀插图）</label>
         <button id="copyBtn">复制结果</button>
+        <button id="wordBtn">下载 Word（带图）</button>
         <span class="word" id="copyTip"></span>
       </div>
       <div class="preview" id="preview" style="display:none"></div>
@@ -409,6 +411,90 @@ function esc(s){
   return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});
 }
 
+// 把图片 URL 转成 base64（内嵌进 Word，编辑器可直接识别）
+function urlToBase64(url){
+  return fetch(url, {mode:'cors'}).then(function(r){
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    return r.blob();
+  }).then(function(blob){
+    return new Promise(function(resolve,reject){
+      var fr = new FileReader();
+      fr.onload = function(){ resolve(String(fr.result).split(',')[1]); };
+      fr.onerror = function(){ reject(new Error('读取图片失败')); };
+      fr.readAsDataURL(blob);
+    });
+  });
+}
+
+async function exportWord(){
+  var text = $('outputText').value;
+  if(!text){ $('copyTip').textContent=''; return; }
+  setStatus('正在生成 Word…');
+  $('wordBtn').disabled = true;
+  try{
+    if(typeof docx === 'undefined') throw new Error('Word 组件未加载（需要联网），或用「复制结果」');
+    var D = docx;
+    var imgs = $('interleaveImg').checked ? getImageList($('imageUrls').value) : [];
+    var paras = text.split(/\n\s*\n/).filter(function(p){return p.trim();});
+    var S = imgs.length, L = paras.length;
+    var c = S>0 ? Math.floor((L-2)/S) : 0; if(c<1) c=1;
+    // 先把图片转成 base64，失败则用原 URL
+    var embedded = [];
+    for(var i=0;i<imgs.length;i++){
+      try{ embedded.push(await urlToBase64(imgs[i])); }
+      catch(e){ embedded.push(null); }
+    }
+    var children = [];
+    var used = 0;
+    paras.forEach(function(p, t){
+      var isFirst = (t===0);
+      children.push(new D.Paragraph({
+        children: p.split('\n').map(function(line){
+          return new D.TextRun({text:line, bold:isFirst, size:isFirst?28:22});
+        }).reduce(function(a,b,i){ if(i>0) a.push(new D.TextRun({text:' ',size:22})); a.push(b); return a; },[])
+      }));
+      if(t>1 && used<S && (t-2)%c===0){
+        var b64 = embedded[used];
+        if(b64){
+          children.push(new D.Paragraph({
+            alignment: D.AlignmentType.CENTER,
+            children:[new D.ImageRun({
+              data: Uint8Array.from(atob(b64), function(ch){return ch.charCodeAt(0);}),
+              transformation:{width:480,height:360}, type:'jpg'
+            })]
+          }));
+        }
+        used++;
+      }
+    });
+    while(used<S){
+      var b64b = embedded[used];
+      if(b64b){
+        children.push(new D.Paragraph({
+          alignment: D.AlignmentType.CENTER,
+          children:[new D.ImageRun({
+            data: Uint8Array.from(atob(b64b), function(ch){return ch.charCodeAt(0);}),
+            transformation:{width:480,height:360}, type:'jpg'
+          })]
+        }));
+      }
+      used++;
+    }
+    var doc = new D.Document({sections:[{properties:{},children:children}]});
+    var blob = await D.Packer.toBlob(doc);
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '改写结果_' + new Date().toISOString().slice(0,10) + '.docx';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(a.href);
+    setStatus('Word 已下载');
+  }catch(e){
+    setStatus('导出失败：'+(e&&e.message?e.message:e), true);
+  }finally{
+    $('wordBtn').disabled = false;
+  }
+}
+
 function updCount(){
   var n = $('outputText').value.replace(/\s/g,'').length;
   $('wordCount').textContent = n ? n + ' 字' : '';
@@ -533,6 +619,7 @@ $('linkInput').addEventListener('keydown', function(e){
 Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
   t.onclick = function(){ setMode(t.getAttribute('data-mode')); };
 });
+$('wordBtn').onclick = exportWord;
 $('copyBtn').onclick = function(){
   var v = $('outputText').value;
   if(!v){ $('copyTip').textContent = ''; return; }
