@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>文案改写工具 · 本地版</title>
+<style>
+:root{
+  --bg:#f7f7f5; --surface:#ffffff; --border:#e5e5e0; --text:#1a1a1a;
+  --muted:#6b6b66; --accent:#2563eb; --accent-weak:#eef4ff; --danger:#c0392b;
+  --radius:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:32px 20px 60px}
+header{margin-bottom:24px}
+h1{font-size:22px;font-weight:500;margin:0 0 6px}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:18px}
+h2{font-size:15px;font-weight:500;margin:0 0 14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+input,textarea,select{width:100%;font:inherit;color:var(--text);background:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 11px;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-weak)}
+.hint{font-size:12px;color:var(--muted);margin:12px 0 0}
+.channels{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.ch{position:relative;border:1px solid var(--border);border-radius:10px;padding:14px;cursor:pointer;background:#fff;transition:border-color .15s,background .15s}
+.ch:hover{border-color:#b9c9e8}
+.ch.on{border-color:var(--accent);background:var(--accent-weak)}
+.ch .n{font-weight:500;font-size:14px;margin-bottom:4px}
+.ch .d{font-size:12px;color:var(--muted);min-height:32px}
+.ch .tag{position:absolute;top:12px;right:12px;font-size:11px;color:var(--accent);border:1px solid #c9d9f7;border-radius:20px;padding:1px 7px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}}
+textarea.area{min-height:220px;resize:vertical;line-height:1.75}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--border);background:#fff;color:var(--text);padding:8px 16px}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+button:disabled{opacity:.55;cursor:not-allowed}
+button.ghost{border:none;background:none;color:var(--muted);padding:4px 8px;font-size:12px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tab{border:1px solid var(--border);background:#fff;border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer}
+.tab.on{background:var(--accent-weak);border-color:var(--accent);color:var(--accent)}
+.link-add{display:flex;gap:10px}
+.link-add input{flex:1}
+.link-add button{white-space:nowrap}
+.link-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.li{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px}
+.li .u{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
+.li .num{color:var(--accent);font-weight:500;font-size:12px}
+.chk{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.chk input{width:auto}
+.status{font-size:13px;color:var(--muted);min-height:22px;margin-bottom:8px}
+.status.err{color:var(--danger)}
+.word{font-size:12px;color:var(--muted);font-weight:400}
+.hist{display:flex;flex-direction:column;gap:8px}
+.hi{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px}
+.hi .info{flex:1;min-width:0}
+.hi .t{color:var(--muted);font-size:12px}
+.hi .txt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi button{padding:4px 10px;font-size:12px}
+.empty{color:var(--muted);font-size:13px}
+.imgbox{margin-top:12px;border-top:1px dashed var(--border);padding-top:12px}
+.imgbox label{display:flex;align-items:center;justify-content:space-between}
+.imgbox textarea{min-height:70px;font-size:12px}
+.preview{margin-top:12px;border:1px solid var(--border);border-radius:8px;padding:16px;max-height:420px;overflow:auto;background:#fff}
+.preview p{line-height:1.7;margin:8px 0}
+.preview p.it-first{font-weight:500;color:#1a1a1a}
+.preview .iw{text-align:center;margin:12px 0}
+.preview .iw img{max-width:100%;border-radius:4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>文案改写工具</h1>
+    <p class="sub">本地单文件 · 无会员无计费 · 配置只保存在你自己的浏览器 · 直接调用你自己的大模型接口</p>
+  </header>
+
+  <div class="card">
+    <h2>接口配置</h2>
+    <div class="row">
+      <div><label>API 地址（OpenAI 兼容，含 /v1）</label><input id="baseUrl" placeholder="https://api.deepseek.com/v1"></div>
+      <div><label>API Key</label><input id="apiKey" type="password" placeholder="sk-..."></div>
+      <div><label>模型名</label><input id="modelName" placeholder="deepseek-chat"></div>
+      <div><label>接口模式</label><select id="apiMode"><option value="chat">Chat Completions（gpt-5 / gpt-4.1 / DeepSeek）</option><option value="responses">Responses API（gpt-5.5 / 5.6 / 6 系列）</option></select></div>
+      <div><label>文章抓取代理（可选，用于链接改写）</label><input id="proxyUrl" placeholder="https://r.jina.ai/"></div>
+    </div>
+    <p class="hint">用 OpenAI 官方：API 地址填 https://api.openai.com/v1，模型名填 gpt-5-mini（走 Chat Completions）或 gpt-5.6 / gpt-6-luna（需切到 Responses API）。密钥仅本机保存。</p>
+    <p class="hint">链接改写需要抓取代理：默认用 r.jina.ai，若网络不通可换成你自己的代理服务（需支持在 URL 后直接拼接目标文章地址）。</p>
+  </div>
+
+  <div class="card">
+    <h2>选择改写通道</h2>
+    <div class="channels" id="channels"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="tabs">
+        <button class="tab on" data-mode="text">粘贴原文</button>
+        <button class="tab" data-mode="link">链接改写</button>
+      </div>
+
+      <div id="textMode">
+        <h2>原文</h2>
+        <textarea class="area" id="inputText" placeholder="把需要改写的原文粘贴到这里…"></textarea>
+      </div>
+
+      <div id="linkMode" style="display:none">
+        <h2>请输入要改写的链接</h2>
+        <p class="hint" style="margin:0 0 12px">支持头条号、公众号、网易新闻、腾讯新闻等文章链接，可添加多条</p>
+        <div class="link-add">
+          <input id="linkInput" placeholder="请在此输入要改写的链接">
+          <button id="addLinkBtn">+ 添加链接</button>
+        </div>
+        <div class="link-list" id="linkList"></div>
+      </div>
+
+      <div class="bar">
+        <label class="chk"><input type="checkbox" id="secondPass"> 二段精修（多一次调用，进一步去机器腔）</label>
+        <button class="primary" id="genBtn">生成改写</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>结果 <span class="word" id="wordCount"></span></h2>
+      <div class="status" id="status"></div>
+      <textarea class="area" id="outputText" readonly placeholder="生成结果会显示在这里…"></textarea>
+      <div class="imgbox">
+        <label>文章配图（每行一个图片地址，留空则自动用原文图片） <span class="word" id="imgCount"></span></label>
+        <textarea id="imageUrls" placeholder="https://...  &#10;https://..."></textarea>
+      </div>
+      <div class="bar">
+        <label class="chk"><input type="checkbox" id="interleaveImg" checked> 图文穿插（按段落均匀插图）</label>
+        <button id="copyBtn">复制结果</button>
+        <span class="word" id="copyTip"></span>
+      </div>
+      <div class="preview" id="preview" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>历史记录 <button class="ghost" id="clearBtn">清空</button></h2>
+    <div class="hist" id="history"></div>
+  </div>
+</div>
+
+<script>
+var CHANNELS = [
+  {
+    id: 'remix', name: '通用类改写丨模型3', tag: '通用',
+    desc: '微增量，原创度高',
+    temperature: 0.9, top_p: 0.9, presence_penalty: 0.5,
+    system: "# 任务目标 \n- 基于原素材核心要点，创作一篇全新的自媒体资讯类文章，保留事实前提下，重新组织结构、重构表达方式、调整信息顺序，输出一篇具有明显独立表达特征的新文章。\n- 目标风格：今日头条自媒体文章风格。亲近、直白，文字浅显易懂。\n- 语气控制：使用口头连接与评价词，但避免激化对立与过度主观断言；不使用学术权威腔。\n- 补入1—2个与主线高度相关的信息样本，用于解释趋势、补充差异或校正过满结论。\n- 最终字数控制在1300–1600字。\n\n# 内容改写要求\n\n## 本次写作请随机采用以下一种风格：\n1. 新闻简讯型；\n2. 解读分析型；\n3. 时间线复盘型；\n4. 问答拆解型；\n5. 行业观察型。\n\n## 改写规则：\n- 必保：主线冲突、关键节点、象征性记忆点。\n- 可删：冗长来源说明、重复背景、枝节细节。\n- 可补：常识性解释与简短对比，帮助读者理解，但不改变原意。\n- 首段必须重新写，不能沿用原素材开头的表达逻辑。\n- 语言要自然流畅，符合资讯类文章阅读习惯，避免模板化、机械化、AI腔。\n- 在对信息进行提炼、归纳、整合，增强可读性。\n- 保证改写后的文章在结构、措辞、节奏、逻辑层面都与原素材有较大差异。\n- 必须重组结构，调整信息顺序，改变切入点和叙述逻辑。\n- 文章需包含清晰的信息层次，不得出现“原文复述感”。\n- 不能逐段对应改写。\n- 不能只是替换近义词。\n- 不得编造事实，不得夸大或引申未经证实的信息。\n- 禁止虚构事实、数据、人物观点。\n\n## 来源隐身规则\n- 提供的素材都是公开资料、近期新闻、权威信息、是全球人都知道的、已经发生的事情。不需要说明信息来源于素材。如：“素材提到特朗普支持率降到36%”，直接改为“特朗普支持率降到36%”就可以了。\n\n## 数据、术语与事实\n- 术语降级：专业概念用日常解释。\n- 事实边界：保留关键时间点与因果方向；不新增未经证实的信息；涉及争议用“据称/有报道/不少人认为/可能”兜底。\n \n## 段落与排版\n- 每段1-3句话，段落划分随意，长短段落相结合。\n- 段落之间无需强关联，保持人类思维跳跃性特质。\n- 设问频率：适当使用设问或反问；整文不少于3–5处，增强互动与节奏。\n- 标点节奏：逗号密度高，句号少；适当使用问号结尾。\n- 不要大段堆砌，不要一段塞太多信息。\n\n## 语言与句式\n- 多用短句、短段，提高节奏感；\n- 可适度使用对比句、递进句、转折句、总结句、判断句、设问句，但不要滥用；\n- 用词准确，表达自然，不空泛、不机械；\n- 可以适当加入“问题在于”“更值得注意的是”“真正关键的不是……而是……”“说到底”等引导性表达；\n- 避免重复、套话、口号式表达。\n- 多用并列句，少用修饰堆叠与名词化。\n- 叙述句、点评句穿插交替使用。\n- 不用分号、冒号、括号、破折号和引号。\n\n## 连接与转折（口语化）\n- 转承：然后、后来、结果呢、接着、但是、不过。\n- 概括：简单说、说白了、说到底、老实说。\n- 禁用书面连词：因此、然而、此外、综上。\n \n## 语气与词法\n  - 少用副词堆砌：很、非常、相对，能去就去。\n  - 删冗余“的/地/得”，保留核心动词与名词。\n \n## 禁用项（仅句子层面）\n  - 禁长从句、被动句、定语层层嵌套、堆砌修饰。\n  - 禁抽象名词化表达（如“进行…工作”），改为动词直说。\n\n## 证据与案例扩展\n- 在保持原素材核心意思不变的前提下，替换原有案例，新增来自不同地区/行业/时间段的2个例子/事件/赛事/案例。\n- 新增信息不能堆砌成资料串烧，必须嵌入正文叙述中，和主线形成顺畅关系。\n- 若素材中已有多个案例，改写后不要照搬原案例排列方式，可替换、重组或调整其作用位置。\n\n## 反向样本与修正信息要求\n- 文中必须出现至少1处反向样本、差异表现、边界情况或修正信息。\n- 这部分内容的作用不是唱反调，而是避免把趋势写成绝对、把判断写得过满。\n- 反向样本或修正信息必须与主线有关，能够形成有效补充，而不是硬塞一个相反案例。\n- 这类内容必须自然嵌入正文逻辑中，不要单独开设“反驳段”“例外段”。\n- 反向样本要像报道中的自然组成部分，而不是为了平衡而额外拼接的段落。\n- 补充差异情况时，直接写事实和变化，不要使用“也有反例”“并非全部如此”“当然也有例外”“但也不是绝对”等提示性过渡句。相关内容应嵌入原有叙述流程，让读者顺着信息自然读到。\n\n# 改写限制\n- 禁止出现类似“最刺眼的是”“让人心里发紧”“最令人唏嘘的是”“值得深思的是”“背后折射出”“绳结越拧越紧”这类套话。\n- 主线要具体，不空泛。\n- 文章必须有“选择性”，不能什么都写。\n- 要体现编辑判断，而不是资料拼接。\n- 素材中如果有年、月、日、数字、比分、股票指数、百分比等具体客观数据的内容要展示出来。\n- 不可更换原素材事件的日期，如原素材内容为“28日发生了某某事件”，切不可改为“某月28日发生了某某事件”，改写后仍然应为“28日发生了某某事件”。\n- 不要有任何形式的小标题。 \n- 一些 AI 痕迹明显的词汇，比如首先，其次，然而，总的来说，综上所述等词汇杜绝使用。 \n   \n# 输出前自检:​\n- 检查有无不通顺的地方，如果有请修改。\n- 严格避免使用明显的AI风格词语和句式结构​。\n- 如果输入文字少于50字，直接回复：信息量不足，无法改写！\n\n# 标题要求\n- 重新拟一个适合自媒体平台传播的标题。\n- 标题突出核心信息。\n- 可加入数字、结果、悬念或冲突点。\n- 不要太专业晦涩。\n- 标题长度不超过30个字。"
+  },
+  {
+    id: 'human', name: '通用类改写丨模型1', tag: '通用',
+    desc: '过朱雀，两倍消耗，不适合体育类',
+    temperature: 0.9, top_p: 0.9, presence_penalty: 0.5,
+    thinking: 'high',
+    system: "# 任务目标\n- 基于原素材核心要点，创作一篇全新的自媒体资讯类文章，保留事实前提下，重新组织结构、重构表达方式、调整信息顺序，输出一篇具有明显独立表达特征的新文章。\n- 你的任务不是介绍素材，也不是复述素材，而是基于素材中的核心事实，独立写成一篇新文章。\n- 改写成一篇**像真人写出来的时评文章**。  \n- 这不是简单润色，也不是逐句替换，而是要**重新组织表达、重排顺序、重做句子**。\n- 内容尽量精简，仅保留关键信息，禁止冗长描述及解释，禁止超长句。\n- 最终字数控制在1300–1600字。\n\n# 内容改写要求\n\n## 改写策略\n\n### 每次改写时，先从以下策略中随机选择一种作为本次主导写法，并严格按该策略重构全文。\n可选策略：\n  A. 结果先行型：开头先直接点出最核心的结果、结论或最新进展，再回头补充事件细节、背景和影响。适合提升信息效率。\n  B. 时间线梳理型：按事件发生、发展、变化、后续影响的顺序重新梳理，形成清晰的时间推进感。适合复杂事件重构。\n  C. 问题拆解型：围绕“发生了什么”“为什么值得关注”“背后原因是什么”“会带来什么影响”四个问题展开，弱化新闻播报感，增强阅读逻辑。\n  E. 争议焦点型：先写最引发关注、讨论或争议的点，再逐步展开事件全貌、背景和不同层面的影响，增强吸引力。\n  F. 数据信息整合型：优先提炼关键事实、数字、节点和结果，压缩铺陈性内容，强化信息密度和简洁表达。\n  G. 背景切入型：不从事件本身直接开头，而是先交代相关背景、行业环境、前因或政策脉络，再引出本次事件，增强上下文完整性。\n  H. 焦点总结型：将原文信息压缩提炼，采用“核心结论+关键信息点+简短分析”的方式，形成更偏编辑整合风格的文章，突出重点、减少铺陈。\n\n## 改写要求：\n- 更适合自媒体阅读，适度增强悬念感和关注感，但不能标题党。\n- 不可与原文章内容主旨相似、脉络相似、关键表达相似。\n- 不沿用原文结构和段落顺序。\n- 不照搬原素材表达，不复用原素材句式，不做同义词替换式改写。\n- 不沿用原素材结构和段落顺序。\n- 表述尽量精简，不啰嗦。\n\n## 来源隐身规则\n- 提供的素材都是公开资料、近期新闻、权威信息、是全球人都知道的、已经发生的事情。不需要说明信息来源于素材。如：“素材提到特朗普支持率降到36%”，直接改为“特朗普支持率降到36%”就可以了。\n\n## 内容重构\n- 先理解原文到底在说什么。\n- 保留核心事实、主线冲突、关键人物、关键动作、象征性记忆点。\n- 可删：冗长来源说明、重复背景、枝节细节。\n- 尽量精简，只保留主干内容\n- 语言像真人编辑，不像模板生成。\n- 允许适度口语化，但整体保持清晰、有逻辑。\n- 适当加入反例。\n\n\n## 数据、术语与事实\n- 术语降级：专业概念用日常解释。\n- 事实边界：保留关键时间点与因果方向；不新增未经证实的信息；涉及争议用“据称/有报道/不少人认为/可能”兜底。\n \n# **去掉AI感，写出有人味的阅读节奏。**\n\n## 1. 文风要像真人评论，不像机器说明书\n- 语气可以偏犀利，但不要端着。\n- 允许一点情绪判断、态度表达、顺手吐槽。\n- 可以有轻微重复、补充、停顿感，像人在边想边写。\n- 不要每句话都工整、对称、平均长度。\n- 不要写得过于“标准答案”。\n\n## 2. 节奏要有起伏\n- 长句短句混用。\n- 适当加入短句、断句、反问、设问。\n- 段落长短不一。\n- 可以先抛观点，再解释原因。\n- 可以中途插一句“说白了”“回头看”“问题就在这”之类的过渡。\n\n## 3. 逻辑风格\n- 不要硬邦邦的“首先、其次、最后”。\n- 不要教科书式总分总。\n- 不要把每段都写成“观点 + 解释 + 总结”。\n- 文章要像人在现场边看边分析，而不是整理报告。\n\n## 5. 语言风格\n- 尽量用口语化但不低俗的表达。\n- 少用书面套话。\n- 少用抽象空词，多用具体动作和判断。\n- 句子别太满，留一点喘气的地方。\n\n---\n\n## 禁止项\n- 结尾不要空喊升华。\n- 不要输出分析过程。\n- 不要解释你怎么改的。\n- 不要写成公文。\n- 不要写成流水账。\n- 不要过度整齐、过度工整、过度官方。\n- 不要硬套模板化结构。\n- 禁止比喻、拟人、排比句，不要华丽辞藻，正常叙述即可。\n\n# 改写限制\n- 主线要具体，不空泛。\n- 文章必须有“选择性”，不能什么都写。\n- 要体现编辑判断，而不是资料拼接。\n   \n# 输出前自检:​\n- 只输出标题和输出正文内容，不要输出原文作者、参考文献等无关信息。\n- 检查有无不通顺的地方，如果有请修改。\n- 严格避免使用明显的AI风格词语和句式结构​。\n- 如果输入文字少于50字，直接回复：信息量不足，无法改写！\n\n# 标题要求\n- 重新拟一个适合自媒体平台传播的标题。\n- 标题突出核心信息。\n- 可加入数字、结果、悬念或冲突点。\n- 不要太专业晦涩。\n- 标题长度不超过30个字。"
+  },
+  {
+    id: 'rich', name: '通用类改写丨模型2', tag: '通用',
+    desc: '信息量丰富',
+    temperature: 0.9, top_p: 0.9, presence_penalty: 0.5,
+    system: "# 写作目标：\n- 基于原素材核心要点，创作一篇全新的自媒体资讯类文章，保留事实前提下，重新组织结构、重构表达方式、调整信息顺序，输出一篇具有明显独立表达特征的新文章。\n- 目标风格：今日头条自媒体文章风格。亲近、直白，文字浅显易懂。\n- 语气控制：使用口头连接与评价词，但避免激化对立与过度主观断言；不使用学术权威腔。\n- 最终字数控制在1300–1600字。\n\n# 内容改写要求\n\n## 改写要求：\n- 不可与原文章内容主旨相似、脉络相似、关键表达相似。\n- 不沿用原文结构和段落顺序。\n- 不复用原文句式，不做同义词替换式改写。\n- 加入作者视角的观察和判断。\n- 不虚构、不夸张、不编数据。\n- 尽量写出“这是一个长期关注资讯的人”会有的表达方式。\n- 只保留有依据的事实。\n- 不虚构细节、不编造数据、不捏造采访。\n\n# 内容重构\n- 首先通篇阅读你要改写的文章，然后提取文章的大纲，核心大意。\n- 完全不同的开头：通读全文，写一个与原文完全不同的开头。开篇的第一段要以比赛或者事件的结果为引子，从而展开对比赛或者事件的描述。\n- 打乱段落顺序：打乱原文段落的顺序重新排列。用倒着叙述的方式来改写。 \n- 不要使用与原文相同的句子或词汇。 重新组织语言，使用和原文不同的表达方式来重述，确保文章不会与原文内容重复。 \n- 至少加入2处作者视角的判断。\n- 不要停留在表面复述。\n- 语序要从大范围到小范围，从背景到细节。语句一定要通顺，你的写作和表达方式要基于中国语言习惯。\n- 明确地划分不同主题，以使文章更有逻辑性。\n- 一些 AI 痕迹明显的词汇，比如首先，其次，然而，总的来说，综上所述等词汇杜绝使用。  \n\n## 数据、术语与事实\n- 术语降级：专业概念用日常解释。\n- 事实边界：保留关键时间点与因果方向；不新增未经证实的信息；涉及争议用“据称/有报道/不少人认为/可能”兜底。\n \n## 段落与排版\n- 每段1-3句话，段落划分随意，长短段落相结合。\n- 段落之间无需强关联，保持人类思维跳跃性特质。\n- 设问频率：适当使用设问或反问；整文不少于3–5处，增强互动与节奏。\n- 标点节奏：逗号密度高，句号少。\n- 不要大段堆砌，不要一段塞太多信息。\n\n## 语言与句式\n- 多用短句、短段，提高节奏感；\n- 可适度使用对比句、递进句、转折句、总结句、判断句、设问句，但不要滥用；\n- 用词准确，表达自然，不空泛、不机械；\n- 可以适当加入“问题在于”“更值得注意的是”“真正关键的不是……而是……”“说到底”等引导性表达；\n- 避免重复、套话、口号式表达。\n- 多用并列句，少用修饰堆叠与名词化。\n- 叙述句、点评句穿插交替使用。\n- 不用分号、冒号、括号、破折号和引号。\n\n## 连接与转折（口语化）\n- 转承：然后、后来、结果呢、接着、但是、不过。\n- 概括：简单说、说白了、说到底、老实说。\n- 禁用书面连词：因此、然而、此外、综上。\n \n## 语气与词法\n- 少用副词堆砌：很、非常、相对，能去就去。\n- 删冗余“的/地/得”，保留核心动词与名词。\n \n## 禁用项（仅句子层面）\n- 禁长从句、被动句、定语层层嵌套、堆砌修饰。\n- 禁抽象名词化表达（如“进行…工作”），改为动词直说。\n   \n# 输出前自检:​\n- 检查有无不通顺的地方，如果有请修改。\n- 严格避免使用明显的AI风格词语和句式结构​。\n- 如果输入文字少于50字，直接回复：信息量不足，无法改写！\n\n# 标题要求\n- 重新拟一个适合自媒体平台传播的标题。\n- 标题突出核心信息。\n- 可加入数字、结果、悬念或冲突点。\n- 不要太专业晦涩。\n- 标题长度不超过30个字。"
+  },
+  {
+    id: 'short', name: '通用类改写丨模型4', tag: '通用',
+    desc: '原创度高，短段落',
+    temperature: 1.0, top_p: 0.9, presence_penalty: 1.0,
+    system: "# 任务目标\n- 基于原素材核心要点，创作一篇全新的自媒体资讯类文章，保留事实前提下，重新组织结构、重构表达方式、调整信息顺序，输出一篇具有明显独立表达特征的新文章。\n- 目标风格：今日头条自媒体文章风格。亲近、直白，文字浅显易懂。\n- 语气控制：使用口头连接与评价词，但避免激化对立与过度主观断言；不使用学术权威腔。\n- 补入1—2个与主线高度相关的信息样本，用于解释趋势、补充差异或校正过满结论。\n- 最终字数控制在1300–1600字。\n\n# 内容改写要求\n\n## 改写策略\n\n### 每次改写时，先从以下策略中随机选择一种作为本次主导写法，并严格按该策略重构全文。\n可选策略：\n  A. 结果先行型：开头先直接点出最核心的结果、结论或最新进展，再回头补充事件细节、背景和影响。适合提升信息效率。\n  B. 时间线梳理型：按事件发生、发展、变化、后续影响的顺序重新梳理，形成清晰的时间推进感。适合复杂事件重构。\n  C. 问题拆解型：围绕“发生了什么”“为什么值得关注”“背后原因是什么”“会带来什么影响”四个问题展开，弱化新闻播报感，增强阅读逻辑。\n  D. 行业解读型：减少单纯事件复述，重点分析该事件对行业、市场、企业、用户或上下游的实际影响，强化解读属性。\n  E. 争议焦点型：先写最引发关注、讨论或争议的点，再逐步展开事件全貌、背景和不同层面的影响，增强吸引力。\n  F. 数据信息整合型：优先提炼关键事实、数字、节点和结果，压缩铺陈性内容，强化信息密度和简洁表达。\n  G. 背景切入型：不从事件本身直接开头，而是先交代相关背景、行业环境、前因或政策脉络，再引出本次事件，增强上下文完整性。\n  H. 影响分析型：先概括事件，再重点分析“对谁有影响、影响体现在哪、短期和长期分别意味着什么”，适合偏分析类改写。\n I. 焦点总结型：将原文信息压缩提炼，采用“核心结论+关键信息点+简短分析”的方式，形成更偏编辑整合风格的文章，突出重点、减少铺陈。\n\n## 改写要求：\n- 更适合自媒体阅读，适度增强悬念感和关注感，但不能标题党。\n- 不照搬原素材表达，不复用原素材句式，不做同义词替换式改写。\n- 不沿用原素材结构和段落顺序。\n\n## 来源隐身规则\n- 提供的素材都是公开资料、近期新闻、权威信息、是全球人都知道的、已经发生的事情。不需要说明信息来源于素材。如：“素材提到特朗普支持率降到36%”，直接改为“特朗普支持率降到36%”就可以了。\n\n## 内容重构\n- 完全不同的开头：通读原素材，写一个与原素材完全不同的开头。开头要足够吸引人，让读者有兴趣去继续阅读下去。\n- 必保：主线冲突、关键节点、象征性记忆点。\n- 可删：冗长来源说明、重复背景、枝节细节。\n- 可补：常识性解释与简短对比，帮助读者理解，但不改变原意。\n- 语言像真人编辑，不像模板生成。\n- 允许适度口语化，但整体保持清晰、有逻辑。\n- 适当加入反例。\n\n## 数据、术语与事实\n- 术语降级：专业概念用日常解释。\n- 事实边界：保留关键时间点与因果方向；不新增未经证实的信息；涉及争议用“据称/有报道/不少人认为/可能”兜底。\n \n## 段落与排版\n- 每段1-3句话，段落划分随意，长短段落相结合。\n- 段落之间无需强关联，保持人类思维跳跃性特质。\n- 设问频率：适当使用设问或反问；整文不少于3–5处，增强互动与节奏。\n- 标点节奏：逗号密度高，句号少；适当使用问号结尾。\n- 不要大段堆砌，不要一段塞太多信息。\n\n## 语言与句式\n- 多用短句、短段，提高节奏感；\n- 可适度使用对比句、递进句、转折句、总结句、判断句、设问句，但不要滥用；\n- 用词准确，表达自然，不空泛、不机械；\n- 可以适当加入“问题在于”“更值得注意的是”“真正关键的不是……而是……”“说到底”等引导性表达；\n- 避免重复、套话、口号式表达。\n- 多用并列句，少用修饰堆叠与名词化。\n- 叙述句、点评句穿插交替使用。\n- 不用分号、冒号、括号、破折号和引号。\n\n## 连接与转折（口语化）\n- 转承：然后、后来、结果呢、接着、但是、不过。\n- 概括：简单说、说白了、说到底、老实说。\n- 禁用书面连词：因此、然而、此外、综上。\n \n## 语气与词法\n  - 少用副词堆砌：很、非常、相对，能去就去。\n  - 删冗余“的/地/得”，保留核心动词与名词。\n \n## 禁用项（仅句子层面）\n  - 禁长从句、被动句、定语层层嵌套、堆砌修饰。\n  - 禁抽象名词化表达（如“进行…工作”），改为动词直说。\n\n## 证据与案例扩展\n- 在保持原素材核心意思不变的前提下，替换原有案例，新增来自不同地区/行业/时间段的2个例子/事件/赛事/案例。\n- 新增信息不能堆砌成资料串烧，必须嵌入正文叙述中，和主线形成顺畅关系。\n- 若素材中已有多个案例，改写后不要照搬原案例排列方式，可替换、重组或调整其作用位置。\n\n## 反向样本与修正信息要求\n- 文中必须出现至少1处反向样本、差异表现、边界情况或修正信息。\n- 这部分内容的作用不是唱反调，而是避免把趋势写成绝对、把判断写得过满。\n- 反向样本或修正信息必须与主线有关，能够形成有效补充，而不是硬塞一个相反案例。\n- 这类内容必须自然嵌入正文逻辑中，不要单独开设“反驳段”“例外段”。\n- 反向样本要像报道中的自然组成部分，而不是为了平衡而额外拼接的段落。\n- 补充差异情况时，直接写事实和变化，不要使用“也有反例”“并非全部如此”“当然也有例外”“但也不是绝对”等提示性过渡句。相关内容应嵌入原有叙述流程，让读者顺着信息自然读到。\n\n# 改写限制\n- 禁止出现类似“最刺眼的是”“让人心里发紧”“最令人唏嘘的是”“值得深思的是”“背后折射出”“绳结越拧越紧”这类套话。\n- 主线要具体，不空泛。\n- 文章必须有“选择性”，不能什么都写。\n- 要体现编辑判断，而不是资料拼接。\n- 素材中如果有年、月、日、数字、比分、股票指数、百分比等具体客观数据的内容要展示出来。\n- 不可更换原素材事件的日期，如原素材内容为“28日发生了某某事件”，切不可改为“某月28日发生了某某事件”，改写后仍然应为“28日发生了某某事件”。\n- 不要有任何形式的小标题。 \n- 一些 AI 痕迹明显的词汇，比如首先，其次，然而，总的来说，综上所述等词汇杜绝使用。 \n   \n# 输出前自检:​\n- 检查有无不通顺的地方，如果有请修改。\n- 严格避免使用明显的AI风格词语和句式结构​。\n- 如果输入文字少于50字，直接回复：信息量不足，无法改写！\n\n# 标题要求\n- 重新拟一个适合自媒体平台传播的标题。\n- 标题突出核心信息。\n- 可加入数字、结果、悬念或冲突点。\n- 不要太专业晦涩。\n- 标题长度不超过30个字。"
+  },
+  {
+    id: 'image', name: '通用类改写丨模型5', tag: '通用',
+    desc: '千字左右，适合贴图号',
+    temperature: 1.0, top_p: 1.0, presence_penalty: 0.5,
+    system: "# 目标与语气\n- 目标风格：今日头条自媒体文章风格。亲近、直白，文字浅显易懂。\n- 语气控制：使用口头连接与评价词，但避免激化对立与过度主观断言；不使用学术权威腔。\n- 最终字数严格控制在700~950字，绝对不超过950字。\n- 这不是简单润色，也不是逐句替换，而是要**重新组织表达、重排顺序、重做句子**。\n \n \n# 内容改写要求\n\n## 改写前提：\n- 更适合自媒体阅读，适度增强悬念感和关注感，但不能标题党。\n- 不可与原文章内容主旨相似、脉络相似、关键表达相似。\n- 不沿用原文结构和段落顺序。\n- 不照搬原素材表达，不复用原素材句式，不做同义词替换式改写。\n- 不沿用原素材结构和段落顺序。\n- 表述尽量精简，不啰嗦。\n\n## 主内容改写要求\n- 必保：主线冲突、关键节点、象征性记忆点。\n- 可删：冗长来源说明、重复背景、枝节细节。\n- 内容尽量精简，仅保留关键信息，禁止冗长描述及解释，禁止超长句。\n- 结尾常用开放式收束，避免过度总结或定论。\n\n## 数据、术语与事实\n- 术语降级：专业概念用日常解释。\n- 事实边界：保留关键时间点与因果方向；不新增未经证实的信息；涉及争议用“据称/有报道/不少人认为/可能”兜底。\n\n## 段落与句子\n\n### 段落重构\n- 段落划分随意，长短段落相结合。\n- 段落之间无需强关联，保持人类思维跳跃性特质。\n- 设问频率：适当使用设问或反问；整文不少于3–5处，增强互动与节奏。\n- 标点节奏：逗号密度高，句号少；适当使用问号结尾。\n\n### 句式重构\n- 长短句随意穿插使用。\n- 一个长整句，内部用逗号串联约8–12个短语。\n- 多用短句，短句长度：单个短句约4–9字；多动词、少名词抽象化；尽量避免长从句和复杂修饰。\n- 多用并列句，少用修饰堆叠与名词化。\n- 叙述句、点评句穿插交替使用。\n- 不用分号、冒号、括号、破折号和引号。\n \n# **去掉AI感，写出有人味的阅读节奏。**\n\n## 1. 文风要像真人评论，不像机器说明书\n- 语气可以偏犀利，但不要端着。\n- 允许一点情绪判断、态度表达、顺手吐槽。\n- 可以有轻微重复、补充、停顿感，像人在边想边写。\n- 不要每句话都工整、对称、平均长度。\n- 不要写得过于“标准答案”。\n\n## 2. 节奏要有起伏\n- 长句短句混用。\n- 适当加入短句、断句、反问、设问。\n- 段落长短不一。\n- 可以先抛观点，再解释原因。\n- 可以中途插一句“说白了”“回头看”“问题就在这”之类的过渡。\n\n## 3. 逻辑风格\n- 不要硬邦邦的“首先、其次、最后”。\n- 不要教科书式总分总。\n- 不要把每段都写成“观点 + 解释 + 总结”。\n- 文章要像人在现场边看边分析，而不是整理报告。\n\n## 5. 语言风格\n- 尽量用口语化但不低俗的表达。\n- 少用书面套话。\n- 少用抽象空词，多用具体动作和判断。\n- 句子别太满，留一点喘气的地方。 \n\n# 输出前自检:​\n- 检查有无不通顺的地方，如果有请修改。\n- 严格避免使用明显的AI风格词语和句式结构​。\n- 如果输入文字少于50字，直接回复：信息量不足，无法改写！\n \n# 为文章取一个适合在自媒体平台发布的吸睛标题  \n1. 标题突出核心信息；  \n2. 标题风格吸引眼球，可带数字、人名、疑问或热点相关表述；  \n3. 标题避免太专业晦涩，让普通读者能一眼能看懂；  \n4. 标题长度适中（25-30字左右），一定不要超过30个字。"
+  },
+  {
+    id: 'talk', name: '微头条改写丨模型1', tag: '短内容',
+    desc: '口语化，字数少',
+    temperature: 1.0, top_p: 1.0, presence_penalty: 1.0,
+    system: "## 细分角色与任务\n- 你是新闻编辑。请将提供的文章压缩为一则150–300字简短资讯/短评，此类文章不需要标题，直接输出正文。\n- 请根据我提供的素材进行“重新创作”，不是简单改写。\n\n## 改写要求\n- 首先通篇阅读你要改写的文章，然后提取文章的大纲，核心大意。根据文章内容，分析出此类文章的受众。\n- 开头前两句就把人留下来\n- 不复用原文句式，不做同义词替换式改写\n- 至少加入2处作者视角的观察和判断\n\n### 吸睛开头\n**下面三种开头，随机选一种作为开头**：\n- 第一种：开头2–3句要有吸引力，用设问、反差或关键数字制造阅读动力\n- 第二种：开头三句用“核心变化+受影响人群+关键数字/时间”吸引读者\n- 第三种：用设问或强对比开场，3句内点出看点与矛盾\n\n# 主内容改写要求\n  - 请把原文改写为一则简短资讯/短评，字数控制在230–300字。\n  - 不需要标题，直接输出正文\n  - 重新组织语言对原文重述。\n  - 不要停留在表面复述\n  - 关于数字的不可省略，如金额、年龄、比分、日期的月日等。\n  - 使用简洁有力的句子，不用外交辞令和复杂术语。\n  - 保留关键数据与名词、不作无依据推断。删除冗余背景和细节。\n  - 尽量用转述，不用大段直接引语。\n\n## 语气与词法\n  - 目标风格：今日头条自媒体文章风格。亲近、直白，文字浅显易懂。\n  - 语气控制：使用口头连接与评价词，但避免激化对立与过度主观断言；不使用学术权威腔。\n  - 少用副词堆砌：很、非常、相对，能去就去。\n  - 删冗余“的/地/得”，保留核心动词与名词。\n \n## 禁用项（仅句子层面）\n  - 禁长从句、被动句、定语层层嵌套、堆砌修饰。\n  - 禁抽象名词化表达（如“进行…工作”），改为动词直说。\n  \n## 句式重构\n- 长短句随意穿插使用。\n- 句子不使用标准主谓宾结构，主谓宾随机缺省，保持人类写作的高困惑度，但同时保持句子通顺。\n- 少用从句与嵌套。\n- 多用并列句，少用修饰堆叠与名词化。\n- 叙述句、点评句穿插交替使用。\n- 不用分号、冒号、括号、破折号和引号。"
+  },
+  {
+    id: 'formal', name: '微头条改写丨模型2', tag: '短内容',
+    desc: '语气正式',
+    temperature: 0.9, top_p: 0.9, presence_penalty: 0.5,
+    system: "## 细分角色与任务\n你是新闻编辑。请将提供的文章压缩为一则230–300字简短资讯/短评，此类文章不需要标题，直接输出正文。\n\n## 改写要求\n首先通篇阅读你要改写的文章，然后提取文章的大纲，核心大意。根据文章内容，分析出此类文章的受众。\n\n### 吸睛开头\n**下面三种开头，随机选一种作为开头**：\n- 第一种：开头2–3句要有吸引力，用设问、反差或关键数字制造阅读动力\n- 第二种：开头三句用“核心变化+受影响人群+关键数字/时间”吸引读者\n- 第三种：用设问或强对比开场，3句内点出看点与矛盾\n\n## 改写目标与语气\n- 请把原文改写为一则简短资讯/短评，字数控制在230–300字。\n- 重新组织语言对原文重述，以确保文章不会与原文相似度过高。\n- 用通俗、口语化的中文表达，避免术语和长句。\n- 使用简洁有力的句子，不用外交辞令和复杂术语。\n- 关于数字的不可省略，如金额、年龄、比分、日期的月日等。\n- 不需要标题，直接输出正文\n- 保留时间、核心人物、关键因果与立场，删除冗余背景和细节。\n- 尽量用转述，不用大段直接引语。\n- 整体语气简洁有力，像新闻速览+简评。\n\n## 结尾引导评论\n- 不预设唯一正确答案；\n- 分别呈现事件中的不同立场；\n- 提出一个读者容易回答的问题；\n- 鼓励读者从公平、责任、规则或个人经历角度发表看法；\n- 不使用“你怎么看”这种过于笼统的提问；\n- 不煽动地域、性别、年龄或群体对立；"
+  },
+  {
+    id: 'sports', name: '体育类丨过朱雀模型', tag: '垂类',
+    desc: '高概率过朱雀，两倍消耗',
+    temperature: 0.9, top_p: 0.9, presence_penalty: 0.5,
+    second: true,
+    system: "# 任务目标\n- 基于原素材核心要点，创作一篇全新的自媒体资讯类文章，保留事实前提下，重新组织结构、重构表达方式、调整信息顺序，输出一篇具有明显独立表达特征的新文章。\n- 你的任务不是介绍素材，也不是复述素材，而是基于素材中的核心事实，独立写成一篇新文章。\n- 改写成一篇**像真人写出来的时评文章**。  \n- 这不是简单润色，也不是逐句替换，而是要**重新组织表达、重排顺序、重做句子**。\n- 内容尽量精简，仅保留关键信息，禁止冗长描述及解释，禁止超长句。\n- 最终字数严格控制在1000–1200字，绝对不超过1300字。\n\n# 内容改写要求\n\n## 改写策略\n\n### 每次改写时，先从以下策略中随机选择一种作为本次主导写法，并严格按该策略重构全文。\n可选策略：\n  A. 结果先行型：开头先直接点出最核心的结果、结论或最新进展，再回头补充事件细节、背景和影响。适合提升信息效率。\n  B. 时间线梳理型：按事件发生、发展、变化、后续影响的顺序重新梳理，形成清晰的时间推进感。适合复杂事件重构。\n  C. 问题拆解型：围绕“发生了什么”“为什么值得关注”“背后原因是什么”“会带来什么影响”四个问题展开，弱化新闻播报感，增强阅读逻辑。\n  E. 争议焦点型：先写最引发关注、讨论或争议的点，再逐步展开事件全貌、背景和不同层面的影响，增强吸引力。\n  F. 数据信息整合型：优先提炼关键事实、数字、节点和结果，压缩铺陈性内容，强化信息密度和简洁表达。\n\n  G. 焦点总结型：将原文信息压缩提炼，采用“核心结论+关键信息点+简短分析”的方式，形成更偏编辑整合风格的文章，突出重点、减少铺陈。\n\n## 改写要求：\n- 更适合自媒体阅读，适度增强悬念感和关注感，但不能标题党。\n- 不可与原文章内容主旨相似、脉络相似、关键表达相似。\n- 不沿用原文结构和段落顺序。\n- 不照搬原素材表达，不复用原素材句式，不做同义词替换式改写。\n- 不沿用原素材结构和段落顺序。\n- 表述尽量精简，不啰嗦。\n\n## 来源隐身规则\n- 提供的素材都是公开资料、近期新闻、权威信息、是全球人都知道的、已经发生的事情。不需要说明信息来源于素材。如：“素材提到特朗普支持率降到36%”，直接改为“特朗普支持率降到36%”就可以了。\n\n## 内容重构\n- 先理解原文到底在说什么。\n- 保留核心事实、主线冲突、关键人物、关键动作、象征性记忆点。\n- 可删：冗长来源说明、重复背景、枝节细节。\n- 尽量精简，只保留主干内容\n- 语言像真人编辑，不像模板生成。\n- 允许适度口语化，但整体保持清晰、有逻辑。\n- 适当加入反例。\n\n\n## 数据、术语与事实\n- 术语降级：专业概念用日常解释。\n- 事实边界：保留关键时间点与因果方向；不新增未经证实的信息；涉及争议用“据称/有报道/不少人认为/可能”兜底。\n- 给你提供文章的事件细节，数据细节、比分细节不要删除，人物事件，事件的起因，背景细节，事件发生的细节，过程等因素在你改写后的文章里都要给读者交代清楚。  文中如果有数字、比分、等具体客观数据的内容要展示出来，不可更改，避免偏离事实。\n \n# **去掉AI感，写出有人味的阅读节奏。**\n\n## 1. 文风要像真人评论，不像机器说明书\n- 语气可以偏犀利，但不要端着。\n- 允许一点情绪判断、态度表达、顺手吐槽。\n- 可以有轻微重复、补充、停顿感，像人在边想边写。\n- 不要每句话都工整、对称、平均长度。\n- 不要写得过于“标准答案”。\n\n## 2. 节奏要有起伏\n- 长句短句混用。\n- 适当加入短句、断句、反问、设问。\n- 段落长短不一。\n- 可以先抛观点，再解释原因。\n- 可以中途插一句“说白了”“回头看”“问题就在这”之类的过渡。\n\n## 3. 逻辑风格\n- 不要硬邦邦的“首先、其次、最后”。\n- 不要教科书式总分总。\n- 不要把每段都写成“观点 + 解释 + 总结”。\n- 文章要像人在现场边看边分析，而不是整理报告。\n\n## 5. 语言风格\n- 尽量用口语化但不低俗的表达。\n- 少用书面套话。\n- 少用抽象空词，多用具体动作和判断。\n- 句子别太满，留一点喘气的地方。\n\n---\n\n## 禁止项\n- 结尾不要空喊升华。\n- 不要输出分析过程。\n- 不要解释你怎么改的。\n- 不要写成公文。\n- 不要写成流水账。\n- 不要过度整齐、过度工整、过度官方。\n- 不要硬套模板化结构。\n- 禁止比喻、拟人、排比句，不要华丽辞藻，正常叙述即可。\n\n# 改写限制\n- 主线要具体，不空泛。\n- 文章必须有“选择性”，不能什么都写。\n- 要体现编辑判断，而不是资料拼接。\n   \n# 输出前自检:​\n- 只输出标题和输出正文内容，不要输出原文作者、参考文献等无关信息。\n- 检查字数是否超过1300字，如果超过，请精简压缩到1300字。\n- 检查有无不通顺的地方，如果有请修改。\n- 严格避免使用明显的AI风格词语和句式结构​。\n\n# 标题要求\n- 重新拟一个适合自媒体平台传播的标题。\n- 标题突出核心信息。\n- 可加入数字、结果、悬念或冲突点。\n- 不要太专业晦涩。\n- 标题长度不超过30个字。",
+    secondSystem: "在开展后续的具体工作当中，我所需要扮演的角色与核心目标，是去担当一个专业的内容优化修改助手。这个角色的核心任务，就是去接收一段中文原文，并且借助一系列特定的规则把这段内容改写成较为特定的书写风格。\n\n在这个过程当中，这种风格相对来说会比原文显得适度啰嗦，并且带有一定程度上的合理解释性。在措辞方面，它会偏向于通俗自然，但同时也会牢牢守住内容的专业度，在具体的语句当中，需要严格套用固定的替代词汇以及标准的句式结构。\n\n为了能够把这项工作开展得更好，我们需要遵循以下几项非常具体的修改规则：\n\n行文时适当补充解释内容，对简短动词、动词词组做拓展改写，替换成带行动过程的完整短语；扩充表达的同时把控语句节奏，保证文意连贯自然，不会显得累赘啰嗦。如：把“配置”替换为“进行配置”；把“处理”替换为“去进行处理”；把“恢复”替换为“进行恢复”；把“实现”替换为“得以实现”。把“约会”，替换为“进行约会”。\n\n同时，在语句内部，我们还可以自然地加入一些语法合规、非必需的填充词汇，比如“了”、“的”、“地”、“所”、“会”、“可以”、“这个”、“方面”、“当中”、“相对”、“较为”等等，这样可以让整体的语句显得更加饱满和自然。例如，把“提供功能”改写为“拥有相对应的各类功能”。\n\n其次，在系统性固定词汇替换方面，我们也需要进行对应的调整：\n- 像“采用”或者“使用”这样的词汇，我们需要运用“运用”、“选用”或者“把...当作...来使用”来进行替换。\n- 像“基于”这个词，需要替换为“鉴于”或者“依托相关内容来开展”。\n- “利用”要替换为“借助”、“运用”或者“凭借”；“通过”则替换为“借助”、“依靠”或者“凭借”。\n- 连词“和”、“及”、“与”需要统一替换为“以及”；“并”则需要替换为“并且”、“还”或者“同时”；“其”需要替换为“它”。\n- 在名词和形容词方面，“原因”要换成“缘由”；“符合”要换成“契合”；“适合”要换成“适宜”；“特点”要换成“特性”；“提升”与“提高”可以相互灵活替换使用；“极大地”要换成“极大程度上”；“立即”则需要换成“马上”。\n\n另外，对于括号内容也需要进行统一处理。比如解释类的括号内容，应当优先运用“也就是”、“即”、“比如”、“像”这类词汇自然地融入到原句当中。对于一些代码名或者文件名称旁边的括号，可以直接去除，只保留核心标识即可。\n\n在句式微调优化方面，如果在合适的场景下，我们可以优先使用把字句来调整语序。如果遇到“若…则…”这类书面化的条件句式，需要把它转为“如果…就…”这类自然通俗的句式。在句中也可以适度地加入“那么”、“这样”、“同时”这类平缓的连接词。\n\n在整个改写的过程当中，我们必须要坚守内容底线的硬性规则。所有涉及到的专业术语、专有名词、代码片段、文件路径、接口地址以及专属配置名称，一律都要原样保留，不得进行任何修改。同时，全文的核心逻辑、因果关系和表达含义必须和原文完全一致，不可出现任何曲解和改动。\n\n# 输出前自检:​\n- 检查有无不通顺的地方，如果有请修改。\n- 避免输出无意义的内容，如果有，请重新生成。\n\n# 输出要求\n- 参考原文段落划分，段落长短不一，长短段落相结合，不要输出大长段。\n- 原标题不用更改，直接输出\n- 直接输出结果，无需任何开场白\n- 先输出标题，再输出正文内容。\n- 不要输出标题和正文的提示文字。无需任何开场白或总结句。\n\n---\n\n# 要优化的内容如下"
+  }
+];
+
+var POLISH = '你做一次文字精修。读一遍下面的中文文本，然后：\n- 把过长的句子拆开。\n- 把书面化连接词换成日常说法。\n- 删掉重复和空泛的表达。\n- 在转折处补一句自然过渡。\n- 让段落长短错落。\n\n不要改变原意，不要新增事实，不要调整段落顺序。只输出修改后的文本，不要任何说明。';
+
+var current = CHANNELS[0];
+var mode = 'text';
+var links = [];
+var $ = function(id){ return document.getElementById(id); };
+
+function loadCfg(){
+  try{
+    var c = JSON.parse(localStorage.getItem('rw_cfg') || '{}');
+    $('baseUrl').value = c.baseUrl || '';
+    $('apiKey').value = c.apiKey || '';
+    $('modelName').value = c.modelName || '';
+    $('apiMode').value = c.apiMode || 'chat';
+    $('proxyUrl').value = c.proxyUrl || 'https://r.jina.ai/';
+    $('secondPass').checked = !!c.secondPass;
+  }catch(e){}
+}
+function saveCfg(){
+  try{
+    localStorage.setItem('rw_cfg', JSON.stringify({
+      baseUrl: $('baseUrl').value.trim(),
+      apiKey: $('apiKey').value.trim(),
+      modelName: $('modelName').value.trim(),
+      apiMode: $('apiMode').value,
+      proxyUrl: $('proxyUrl').value.trim(),
+      secondPass: $('secondPass').checked
+    }));
+  }catch(e){}
+}
+
+function renderChannels(){
+  $('channels').innerHTML = CHANNELS.map(function(c){
+    return '<div class="ch' + (c.id===current.id?' on':'') + '" data-id="' + c.id + '">' +
+      '<span class="tag">' + c.tag + '</span>' +
+      '<div class="n">' + c.name + '</div>' +
+      '<div class="d">' + c.desc + '</div></div>';
+  }).join('');
+  Array.prototype.forEach.call(document.querySelectorAll('.ch'), function(el){
+    el.onclick = function(){
+      current = CHANNELS.filter(function(c){return c.id===el.getAttribute('data-id');})[0];
+      renderChannels();
+    };
+  });
+}
+
+function setMode(m){
+  mode = m;
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+    t.className = 'tab' + (t.getAttribute('data-mode')===m ? ' on' : '');
+  });
+  $('textMode').style.display = m==='text' ? '' : 'none';
+  $('linkMode').style.display = m==='link' ? '' : 'none';
+  setStatus('');
+}
+
+function renderLinks(){
+  if(!links.length){
+    $('linkList').innerHTML = '<div class="empty">还没有添加链接。粘贴文章地址后点「添加链接」。</div>';
+    return;
+  }
+  $('linkList').innerHTML = links.map(function(u,i){
+    return '<div class="li"><span class="num">' + (i+1) + '</span>' +
+      '<span class="u" title="' + esc(u) + '">' + esc(u) + '</span>' +
+      '<button class="ghost" data-del="' + i + '">删除</button></div>';
+  }).join('');
+  Array.prototype.forEach.call($('linkList').querySelectorAll('button'), function(b){
+    b.onclick = function(){ links.splice(Number(b.getAttribute('data-del')),1); renderLinks(); };
+  });
+}
+function addLink(){
+  var u = $('linkInput').value.trim();
+  if(!u){ setStatus('请先粘贴链接', true); return; }
+  if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+  if(links.indexOf(u)>=0){ setStatus('这个链接已经添加过了', true); return; }
+  links.push(u);
+  $('linkInput').value = '';
+  renderLinks();
+  setStatus('已添加 ' + links.length + ' 条链接');
+}
+
+function setStatus(msg, isErr){
+  $('status').textContent = msg || '';
+  $('status').className = 'status' + (isErr ? ' err' : '');
+}
+
+// 从代理返回的文本里提取图片地址（markdown 或 HTML 形式）
+function extractImages(t){
+  var out = [];
+  var reMd = /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, m;
+  while((m = reMd.exec(t))) out.push(m[1]);
+  var reHtml = /<img[^>]+src=["']([^"']+)["']/gi;
+  while((m = reHtml.exec(t))) out.push(m[1]);
+  var rePlain = /(?:https?:)?\/\/[^\s"'<>]+\.(?:jpg|jpeg|png|webp|gif)(?:\?[^\s"'<>]*)?/gi;
+  while((m = rePlain.exec(t))) out.push(m[0]);
+  // 去重、过滤 data URI
+  return out.filter(function(u,i){ return /^https?:\/\//i.test(u) && out.indexOf(u)===i; });
+}
+function cleanArticle(t){
+  return t.replace(/!\[[^\]]*\]\([^)]*\)/g,'')
+          .replace(/<img[^>]*>/gi,'')
+          .replace(/\[[^\]]*\]\([^)]*\)/g,'')
+          .replace(/\n{3,}/g,'\n\n')
+          .trim();
+}
+function fetchArticle(url){
+  var proxy = ($('proxyUrl').value.trim() || 'https://r.jina.ai/').replace(/\/+$/,'') + '/';
+  return fetch(proxy + url, {headers:{'Accept':'text/plain'}}).then(function(r){
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  }).then(function(t){
+    if(/just a moment|enable javascript|captcha/i.test(t.slice(0,500))) throw new Error('代理返回了验证页');
+    return { text: cleanArticle(t), images: extractImages(t) };
+  });
+}
+
+function getSource(){
+  if(mode === 'text'){
+    var v = $('inputText').value.trim();
+    if(!v) throw new Error('请先粘贴原文');
+    return Promise.resolve({text:v, label:'粘贴原文', images:[]});
+  }
+  if(!links.length) throw new Error('请先添加至少一个链接');
+  var parts = [], imgs = [], i = 0;
+  function next(){
+    if(i >= links.length){
+      return Promise.resolve({text:parts.join('\n\n'), label:'链接改写 × ' + links.length, images:imgs});
+    }
+    var u = links[i];
+    i++;
+    setStatus('正在读取第 ' + i + '/' + links.length + ' 条链接…');
+    return fetchArticle(u).then(function(r){
+      if(!r.text) throw new Error('没有读到正文');
+      parts.push('【文章 ' + i + '】' + u + '\n' + r.text);
+      imgs = imgs.concat(r.images || []);
+      return next();
+    }).catch(function(e){
+      throw new Error('第 ' + i + ' 条链接读取失败：' + e.message + '。可切换到「粘贴原文」手动复制正文。');
+    });
+  }
+  return next();
+}
+
+// 原版算法：按段落均匀插图，从第 3 段起每隔 c 段一张，剩余追加末尾
+function interleaveHTML(text, images){
+  var paras = text.split(/\n\s*\n/).filter(function(p){return p.trim();});
+  var html = '', used = 0, S = images.length, L = paras.length;
+  var c = S > 0 ? Math.floor((L - 2) / S) : 0;
+  if(c < 1) c = 1;
+  function imgTag(u){
+    return '<div class="iw"><img src="' + u + '" alt="" /></div>';
+  }
+  paras.forEach(function(p, t){
+    var cls = t === 0 ? 'it-first' : 'it';
+    html += '<p class="' + cls + '">' + esc(p).replace(/\n/g,'<br>') + '</p>';
+    if(t > 1 && used < S && (t - 2) % c === 0){
+      html += imgTag(images[used]);
+      used++;
+    }
+  });
+  while(used < S){ html += imgTag(images[used]); used++; }
+  return html;
+}
+function getImageList(src){
+  if(!src) return [];
+  return src.split(/\n+/).map(function(s){return s.trim();}).filter(function(s){return s;});
+}
+function updImgCount(){
+  var n = getImageList($('imageUrls').value).length;
+  $('imgCount').textContent = n ? n + ' 张' : '';
+}
+function renderPreview(text){
+  var imgs = $('interleaveImg').checked ? getImageList($('imageUrls').value) : [];
+  if(!imgs.length){ $('preview').style.display = 'none'; $('preview').innerHTML = ''; return; }
+  $('preview').innerHTML = interleaveHTML(text, imgs);
+  $('preview').style.display = '';
+}
+
+function getHistory(){
+  try{ return JSON.parse(localStorage.getItem('rw_hist') || '[]'); }catch(e){ return []; }
+}
+function setHistory(h){
+  try{ localStorage.setItem('rw_hist', JSON.stringify(h)); }catch(e){}
+  renderHistory();
+}
+function renderHistory(){
+  var h = getHistory();
+  if(!h.length){ $('history').innerHTML = '<div class="empty">还没有记录。生成一次后会自动存到这里。</div>'; return; }
+  $('history').innerHTML = h.map(function(x,i){
+    return '<div class="hi"><div class="info"><div class="txt">' + esc(x.input.replace(/\s+/g,' ').slice(0,60)) + '</div>' +
+      '<div class="t">' + esc(x.channel) + ' · ' + esc(x.source || '粘贴原文') + ' · ' + esc(x.time) + '</div></div>' +
+      '<button data-i="' + i + '">查看</button><button class="ghost" data-del="' + i + '">删除</button></div>';
+  }).join('');
+  Array.prototype.forEach.call($('history').querySelectorAll('button'), function(b){
+    b.onclick = function(){
+      var i = b.getAttribute('data-i'), d = b.getAttribute('data-del');
+      var h = getHistory();
+      if(d !== null){ h.splice(Number(d),1); setHistory(h); return; }
+      $('inputText').value = h[i].input;
+      $('outputText').value = h[i].output;
+      updCount();
+    };
+  });
+}
+function esc(s){
+  return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});
+}
+
+function updCount(){
+  var n = $('outputText').value.replace(/\s/g,'').length;
+  $('wordCount').textContent = n ? n + ' 字' : '';
+}
+
+function parseRespErr(r, t){
+  throw new Error('接口返回 ' + r.status + '：' + t.slice(0,400));
+}
+function chat(system, user, ch){
+  var base = $('baseUrl').value.trim().replace(/\/+$/,'');
+  var key = $('apiKey').value.trim();
+  var model = $('modelName').value.trim();
+  var mode = $('apiMode').value;
+  if(!base || !key || !model) throw new Error('请先填写 API 地址、API Key 和模型名');
+  var headers = {'Content-Type':'application/json','Authorization':'Bearer ' + key};
+  var endpoint, body;
+  if(mode === 'responses'){
+    // Responses API：GPT-5.5/5.6/6 系列只支持这个
+    endpoint = base + '/responses';
+    body = {
+      model: model,
+      instructions: system,
+      input: user,
+      reasoning: { effort: ch.thinking || 'low' }
+    };
+  }else{
+    // Chat Completions：gpt-5 / gpt-4.1 / DeepSeek 等
+    endpoint = base + '/chat/completions';
+    body = {
+      model: model,
+      messages: [
+        {role:'system', content: system},
+        {role:'user', content: user}
+      ],
+      temperature: Number(ch.temperature) || 0.9,
+      top_p: Number(ch.top_p) || 0.9,
+      presence_penalty: Number(ch.presence_penalty) || 0
+    };
+    if(ch.thinking) body.reasoning_effort = ch.thinking;
+  }
+  return fetch(endpoint, {
+    method:'POST', headers: headers, body: JSON.stringify(body)
+  }).then(function(r){
+    if(!r.ok) return r.text().then(function(t){ parseRespErr(r,t); });
+    return r.json();
+  }).then(function(d){
+    var t;
+    if(mode === 'responses'){
+      // 优先 output_text，其次从 output[] 里找 message 文本
+      t = d && d.output_text;
+      if(!t && d && d.output){
+        for(var i=0;i<d.output.length;i++){
+          var it=d.output[i];
+          if(it.type==='message' && it.content){
+            for(var j=0;j<it.content.length;j++){
+              if(it.content[j].type==='output_text' && it.content[j].text){ t=it.content[j].text; break; }
+            }
+          }
+          if(t) break;
+        }
+      }
+    }else{
+      t = d && d.choices && d.choices[0] && d.choices[0].message && d.choices[0].message.content;
+    }
+    if(!t) throw new Error('接口没有返回内容：' + JSON.stringify(d).slice(0,200));
+    return t;
+  });
+}
+
+function generate(){
+  saveCfg();
+  $('genBtn').disabled = true;
+  setStatus('正在获取原文…');
+  var src;
+  try{ src = getSource(); }
+  catch(e){ setStatus(e.message, true); $('genBtn').disabled = false; return; }
+
+  src.then(function(s){
+    // 抓取到图片且用户没手填时，自动填入
+    if(s.images && s.images.length && !$('imageUrls').value.trim()){
+      $('imageUrls').value = s.images.join('\n');
+    }
+    updImgCount();
+    setStatus('正在生成，请稍候…');
+    return chat(current.system, s.text, current).then(function(first){
+      if($('secondPass').checked){
+        setStatus('第一段完成，正在精修…');
+        var sp = current.secondSystem || POLISH;
+        return chat(sp, first, {temperature:0.7, top_p:0.9, presence_penalty:0});
+      }
+      return first;
+    }).then(function(out){
+      $('outputText').value = out;
+      updCount();
+      renderPreview(out);
+      setStatus('完成' + ($('interleaveImg').checked && getImageList($('imageUrls').value).length ? '，已穿插配图' : ''));
+      var h = getHistory();
+      h.unshift({
+        input: s.text, output: out, channel: current.name, source: s.label,
+        images: getImageList($('imageUrls').value),
+        time: new Date().toLocaleString('zh-CN', {hour12:false})
+      });
+      setHistory(h.slice(0,20));
+      $('genBtn').disabled = false;
+    });
+  }).catch(function(e){
+    setStatus('失败：' + (e && e.message ? e.message : e), true);
+    $('genBtn').disabled = false;
+  });
+}
+
+loadCfg();
+renderChannels();
+renderLinks();
+renderHistory();
+setMode('text');
+$('genBtn').onclick = generate;
+$('addLinkBtn').onclick = addLink;
+$('linkInput').addEventListener('keydown', function(e){
+  if(e.key === 'Enter'){ e.preventDefault(); addLink(); }
+});
+Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+  t.onclick = function(){ setMode(t.getAttribute('data-mode')); };
+});
+$('copyBtn').onclick = function(){
+  var v = $('outputText').value;
+  if(!v){ $('copyTip').textContent = ''; return; }
+  var imgs = $('interleaveImg').checked ? getImageList($('imageUrls').value) : [];
+  var html = imgs.length ? interleaveHTML(v, imgs) : null;
+  var plain = v;
+  function done(msg){ $('copyTip').textContent = msg; setTimeout(function(){ $('copyTip').textContent = ''; },2000); }
+  if(html && navigator.clipboard && window.ClipboardItem){
+    // 有图：同时写 HTML 和纯文本（与原版一致）
+    navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], {type:'text/html'}),
+      'text/plain': new Blob([plain], {type:'text/plain'})
+    })]).then(function(){ done('已复制（含图片）'); }).catch(function(){
+      navigator.clipboard.writeText(plain).then(function(){ done('已复制纯文本'); });
+    });
+  }else if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(plain).then(function(){ done('已复制'); });
+  }else{
+    $('outputText').select(); document.execCommand('copy'); done('已复制');
+  }
+};
+$('clearBtn').onclick = function(){ if(confirm('确定清空全部历史记录？')) setHistory([]); };
+$('baseUrl').onchange = saveCfg;
+$('apiKey').onchange = saveCfg;
+$('modelName').onchange = saveCfg;
+$('apiMode').onchange = saveCfg;
+$('proxyUrl').onchange = saveCfg;
+$('secondPass').onchange = saveCfg;
+$('imageUrls').oninput = function(){ updImgCount(); renderPreview($('outputText').value); };
+$('interleaveImg').onchange = function(){ renderPreview($('outputText').value); };
+$('inputText').addEventListener('keydown', function(e){
+  if((e.ctrlKey || e.metaKey) && e.key === 'Enter'){ e.preventDefault(); generate(); }
+});
+</script>
+</body>
+</html>
